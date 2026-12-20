@@ -6,7 +6,7 @@ Este repositório simula a operação, o hardening e a documentação de um ambi
 
 ---
 
-## 🎯 Objetivos do Projeto
+## Objetivos do Projeto
 
 Demonstrar na prática as rotinas essenciais de um **Analista de Infraestrutura e Cloud**:
 
@@ -19,7 +19,7 @@ Demonstrar na prática as rotinas essenciais de um **Analista de Infraestrutura 
 
 ---
 
-## 🗺️ Arquitetura do Ambiente Híbrido
+## Arquitetura do Ambiente Híbrido
 
 ```mermaid
 flowchart LR
@@ -56,7 +56,7 @@ flowchart LR
 
 ---
 
-## 📂 Estrutura do Repositório
+## Estrutura do Repositório
 
 ```text
 fintech-hybrid-infra-lab/
@@ -94,7 +94,7 @@ fintech-hybrid-infra-lab/
 
 ---
 
-## 🚀 Como Executar o Laboratório Localmente
+## Como Executar o Laboratório Localmente
 
 ### Pré-requisitos
 - **Docker** e **Docker Compose** instalados (para subir o banco e monitoramento)
@@ -150,12 +150,12 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace hashicorp/terraform:1.9 val
 
 ---
 
-## 📚 Documentação Operacional e Governança
+## Documentação Operacional e Governança
 
 Toda mudança em produção deve estar associada a um chamado (Jira) e seguir os procedimentos documentados:
 
-- 📐 [Arquitetura, VLANs, Sub-redes e DNS/NAT](docs/01-arquitetura-e-enderecamento.md)
-- 🛡️ [Runbook: Administração OPNsense e Acessos OpenVPN](docs/02-runbook-opnsense-e-vpn.md)
-- 💾 [Runbook: Operação, Backup e Restore do PostgreSQL](docs/03-runbook-backup-e-restore-postgres.md)
-- 🚨 [Playbook: Atendimento de Alertas e Incidentes N1/N2](docs/04-playbook-incidentes-n1-n2.md)
+-  [Arquitetura, VLANs, Sub-redes e DNS/NAT](docs/01-arquitetura-e-enderecamento.md)
+-  [Runbook: Administração OPNsense e Acessos OpenVPN](docs/02-runbook-opnsense-e-vpn.md)
+-  [Runbook: Operação, Backup e Restore do PostgreSQL](docs/03-runbook-backup-e-restore-postgres.md)
+-  [Playbook: Atendimento de Alertas e Incidentes N1/N2](docs/04-playbook-incidentes-n1-n2.md)
 - 📋 [Matriz de Controles: LGPD, CIS Controls e Auditoria](docs/05-compliance-lgpd-cis-evidencias.md)
