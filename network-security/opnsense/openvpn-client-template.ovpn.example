@@ -10,7 +10,7 @@ nobind
 persist-key
 persist-tun
 
-# Hardening Criptográfico (TLS 1.3 / AES-256-GCM)
+# Hardening Criptográfico (TLS 1.2 ou superior / AES-256-GCM)
 data-ciphers AES-256-GCM:CHACHA20-POLY1305
 auth SHA256
 tls-version-min 1.2
@@ -22,7 +22,7 @@ auth-user-pass
 auth-nocache
 reneg-sec 28800
 
-# Rotas internas entregues pelo servidor OPNsense (Split Tunneling controlado)
+# Rotas entregues pelo servidor (configuradas no OPNsense, não neste arquivo). Exemplo:
 # push "route 10.10.20.0 255.255.255.0"
 # push "route 10.20.10.0 255.255.255.0"
 

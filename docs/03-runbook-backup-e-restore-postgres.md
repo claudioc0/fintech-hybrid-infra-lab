@@ -28,9 +28,15 @@ docker exec fintech-postgres psql -U finops_admin -d credit_ops_db \
 
 O script `scripts/bash/pg_backup_offsite.sh` realiza a estratégia **3-2-1 adaptada**:
 1. Extrai dump consistente (`pg_dump --clean --if-exists`) sem interromper leituras/escritas.
-2. Comprime com `gzip -9` e gera arquivo `.sha256` lateral para garantir que o backup não sofreu corrupção silenciosa.
-3. Envia cópia externa via HTTPS para o container privado `postgresql-offsite-backups` no **Azure Blob Storage** (com *Soft Delete* de 14 dias ativado via Terraform contra exclusão acidental/ransomware).
+2. Comprime com `gzip -9` e gera um arquivo `.sha256` ao lado, para detectar corrupção. Se o dump falhar, nenhum arquivo é mantido.
+3. Quando `AZURE_STORAGE_ACCOUNT` e `AZURE_STORAGE_CONTAINER` estão definidas, envia o backup e o hash via HTTPS para o container privado `postgresql-offsite-backups` no **Azure Blob Storage** (com *Soft Delete* de 14 dias ativado via Terraform contra exclusão acidental/ransomware).
 4. Mantém retenção local limpa (padrão: 7 dias) para evitar esgotamento de disco no servidor Linux.
+
+O agendamento não vem pronto. Exemplo de `crontab` para execução diária às 02h:
+
+```bash
+0 2 * * * bash /opt/fintech-lab/scripts/bash/pg_backup_offsite.sh
+```
 
 ---
 
@@ -53,11 +59,11 @@ O script cria automaticamente uma base isolada (`credit_ops_dr_test`), valida o 
 1. Alinhar janela de parada com o Coordenador de Infraestrutura e bloquear tráfego da aplicação para evitar novas escritas.
 2. Validar o hash do arquivo desejado:
    ```bash
-   sha256sum -c backups/credit_ops_db_<DATA_HORA>.sql.gz.sha256
+   (cd backups && sha256sum -c credit_ops_db_<DATA_HORA>.sql.gz.sha256)
    ```
 3. Restaurar o banco principal:
    ```bash
    gunzip -c backups/credit_ops_db_<DATA_HORA>.sql.gz | \
-     docker exec -i fintech-postgres psql -U finops_admin -d credit_ops_db
+     docker exec -i fintech-postgres psql -v ON_ERROR_STOP=1 --single-transaction -U finops_admin -d credit_ops_db
    ```
 4. Validar logs, reconectar a aplicação e registrar a linha do tempo no relatório pós-incidente (Post-Mortem).

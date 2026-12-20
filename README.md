@@ -2,7 +2,19 @@
 
 > **Projeto prático de Infraestrutura Híbrida, Cloud (Azure), Segurança de Rede (OPNsense/OpenVPN), Containers (Docker/PostgreSQL), Observabilidade e Automação Operacional.**
 
-Este repositório simula a operação, o hardening e a documentação de um ambiente híbrido de uma empresa do **setor financeiro / crédito**, conectando um ambiente privado (on-premises / provedor dedicado) à nuvem pública (**Microsoft Azure**), com foco em **disponibilidade, controle de custos, gestão de acessos, conformidade (LGPD / CIS / ISO 27001) e resposta a incidentes**.
+Este repositório simula a operação, o hardening e a documentação de um ambiente híbrido de uma empresa do **setor financeiro / crédito**, com o desenho da conexão entre um ambiente privado (on-premises / provedor dedicado) e a nuvem pública (**Microsoft Azure**), com foco em **disponibilidade, controle de custos, gestão de acessos, conformidade (LGPD / CIS / ISO 27001) e resposta a incidentes**.
+
+---
+
+## ✅ O que está implementado, simulado e planejado
+
+| Situação | Itens |
+| :--- | :--- |
+| **Implementado** (executável) | Stack Docker com PostgreSQL, exporter, Prometheus com regras de alerta e Grafana com datasource; backup com hash e teste de restore; auditorias Linux e Windows; Terraform validado com `terraform validate` |
+| **Simulado** | Ciclo de vida no Entra ID (dry-run por padrão, modo real não testado em tenant); registro de acessos VPN (as ações no OPNsense são manuais); matriz de firewall e template OpenVPN |
+| **Planejado** | OPNsense em VM; VPN site-to-site com Gateway no Azure; regras de NAT; Alertmanager; `node_exporter` e dashboards; agendamento do backup |
+
+O Terraform ainda não foi aplicado em uma assinatura Azure por este repositório.
 
 ---
 
@@ -11,7 +23,7 @@ Este repositório simula a operação, o hardening e a documentação de um ambi
 Demonstrar na prática as rotinas essenciais de um **Analista de Infraestrutura e Cloud**:
 
 1. **Cloud & Controle de Custos (Azure + Terraform):** Provisionamento de VNet segmentada, NSGs (menor privilégio), VM Linux, Storage Account para backup externo e **alerta automático de orçamento (FinOps)**.
-2. **Perímetro, Firewall e VPN (OPNsense + OpenVPN):** Arquitetura de segmentação em sub-redes/VLANs, regras de firewall com Aliases, NAT e ciclo de vida de acessos VPN (*client-to-site* para colaboradores/parceiros e *site-to-site* com Azure).
+2. **Perímetro, Firewall e VPN (OPNsense + OpenVPN):** Arquitetura de segmentação em sub-redes/VLANs, regras de firewall com Aliases, NAT e ciclo de vida de acessos VPN (*client-to-site* para colaboradores/parceiros; *site-to-site* com Azure planejado).
 3. **Containers, Banco de Dados e Continuidade (Docker + PostgreSQL):** Ambiente containerizado com healthchecks, rede isolada, rotina automatizada de **backup com hash SHA-256** e **teste automatizado de restore (Disaster Recovery Drill)**.
 4. **Monitoramento e Resposta a Incidentes (Prometheus + Grafana):** Coleta de métricas do banco e infraestrutura com playbooks de triagem N1/N2 antes do escalonamento.
 5. **Administração Linux, Windows Server e Entra ID (Bash + PowerShell):** Scripts de auditoria de hardening (baseado em CIS Benchmarks), verificação de patches/serviços no Windows Server e gestão padronizada de contas/MFA no Microsoft Entra ID (M365).
@@ -37,10 +49,10 @@ flowchart LR
     end
 
     subgraph Azure["Microsoft Azure (10.20.0.0/16)"]
-        VGW["🔗 VPN Site-to-Site / VNet"]
+        VGW["🔗 VPN Gateway (planejado)"]
         NSG["🔒 NSGs por Sub-rede"]
         AzVM["🐧 VM Ubuntu (App/Workload)"]
-        Blob["📦 Azure Blob Storage<br/>(Backups Off-site Criptografados)"]
+        Blob["📦 Azure Blob Storage<br/>(Backups Off-site)"]
         Cost["💰 Azure Budget Alert"]
         VGW --> NSG --> AzVM
     end
@@ -49,8 +61,8 @@ flowchart LR
         Entra["🔐 Microsoft 365 / Entra ID<br/>Contas, Grupos, Licenças e MFA"]
     end
 
-    FW <-->|"IPsec Site-to-Site"| VGW
-    DockerHost -->|"HTTPS (Backup Off-site)"| Blob
+    FW <-.->|"IPsec Site-to-Site (planejado)"| VGW
+    DockerHost -->|"HTTPS (Backup Off-site, opcional)"| Blob
     Entra -.->|"SSO / Políticas de Acesso"| Remote
 ```
 
@@ -72,11 +84,12 @@ fintech-hybrid-infra-lab/
 │       ├── variables.tf
 │       └── outputs.tf
 ├── network-security/
-│   └── opnsense/                  # Matriz de regras OPNsense, Aliases, NAT e template OpenVPN
+│   └── opnsense/                  # Matriz de regras OPNsense com Aliases e template OpenVPN
 │       ├── firewall-rules-matrix.csv
 │       └── openvpn-client-template.ovpn.example
 ├── scripts/
 │   ├── bash/                      # Automações Linux, Backup/Restore PostgreSQL, VPN e Hardening
+│   │   ├── lib.sh
 │   │   ├── pg_backup_offsite.sh
 │   │   ├── pg_restore_drill.sh
 │   │   ├── linux_hardening_audit.sh
@@ -114,7 +127,7 @@ docker compose ps
 Serviços disponíveis localmente:
 - **PostgreSQL:** `localhost:5433` *(mapeado em 5433 no host para não conflitar com instâncias locais na 5432)*
 - **Prometheus (Métricas e Alertas):** http://localhost:9090
-- **Grafana (Dashboards):** http://localhost:3000 *(login inicial definido no `.env`)*
+- **Grafana (datasource do Prometheus já configurado):** http://localhost:3000 *(login inicial definido no `.env`)*
 
 ### 2. Executar Backup e Teste de Restore (DR Drill)
 

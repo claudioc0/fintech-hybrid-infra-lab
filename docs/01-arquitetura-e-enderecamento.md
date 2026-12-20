@@ -18,6 +18,8 @@ O ambiente foi desenhado para integrar o **Data Center Privado / On-Premises (`1
 | **Azure App Subnet** | N/A | `10.20.10.0/24` | Azure VNet | Workloads Linux migrados para nuvem | Reserva VNet |
 | **Azure Data Subnet** | N/A | `10.20.20.0/24` | Azure VNet | Bancos e serviços privados na nuvem | Reserva VNet |
 
+Os admins de Infra recebem IP fixo (CSO) em `10.10.90.0/27`, dentro do pool de colaboradores. Só essa faixa tem SSH liberado no NSG do Azure.
+
 ---
 
 ## 3. Serviços Essenciais de Rede
@@ -31,4 +33,6 @@ O ambiente foi desenhado para integrar o **Data Center Privado / On-Premises (`1
 - **Port Forwarding (DNAT):** Evitado ao máximo. Nenhum servidor SSH (`22`), RDP (`3389`) ou Banco (`5432`) possui redirecionamento de porta pública. Todo acesso administrativo exige conexão prévia via **OpenVPN + MFA**.
 
 ### Roteamento
+> Desenho planejado: o Gateway, o túnel IPsec e as rotas ainda não estão no Terraform.
+
 - Rotas estáticas / BGP no túnel IPsec anunciam `10.20.0.0/16` para o lado On-Premises e `10.10.0.0/16` para a tabela de rotas (UDR) das sub-redes no Azure.

@@ -10,10 +10,22 @@ variable "location" {
   default     = "brazilsouth"
 }
 
-variable "onprem_cidr" {
-  description = "Bloco CIDR da rede privada / VPN OPNsense autorizada a gerenciar recursos"
+variable "admin_ssh_cidrs" {
+  description = "Faixas autorizadas a usar SSH: IPs fixos (CSO) dos admins de Infra na VPN"
+  type        = list(string)
+  default     = ["10.10.90.0/27"]
+}
+
+variable "internal_https_cidrs" {
+  description = "Faixas autorizadas a usar HTTPS: servidores on-premises e colaboradores na VPN"
+  type        = list(string)
+  default     = ["10.10.20.0/24", "10.10.90.0/24"]
+}
+
+variable "backup_uploader_object_id" {
+  description = "Object ID de quem envia os backups. Se nulo, usa a identidade que executa o Terraform"
   type        = string
-  default     = "10.10.0.0/16"
+  default     = null
 }
 
 variable "admin_username" {

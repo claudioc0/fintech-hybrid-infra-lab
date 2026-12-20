@@ -5,7 +5,7 @@
     Demonstra boas práticas de Gestão de Identidades e Acessos (IAM) usando Microsoft Graph PowerShell:
     - Exige número de chamado Jira para rastreabilidade
     - Criação padronizada ou bloqueio imediato no desligamento (revogação de sessões e tokens MFA/OAuth)
-    - Possui modo -SimulationOnly (padrão true no lab) para execução segura sem alterar tenant real.
+    - Roda em simulação por padrão; só altera o tenant com o parâmetro -ExecuteAgainstLiveTenant.
 .EXAMPLE
     .\Manage-EntraIDLifecycle.ps1 -Action Offboard -UserPrincipalName "joao.silva@fintech-exemplo.com.br" -JiraTicket "INFRA-310"
 #>
@@ -36,42 +36,69 @@ $OutputDir = Join-Path $PSScriptRoot "..\..\reports"
 if (-not (Test-Path $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null }
 $AuditLog = Join-Path $OutputDir "entraid_iam_audit.log"
 
+$Mode = if ($ExecuteAgainstLiveTenant) { "TENANT" } else { "SIMULACAO" }
+
 function Write-AuditLog {
     param([string]$Message)
-    $Entry = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] [Jira:$JiraTicket] $Message"
+    $Entry = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] [$Mode] [Jira:$JiraTicket] $Message"
     Add-Content -Path $AuditLog -Value $Entry -Encoding UTF8
     Write-Host $Entry
 }
 
+# Na simulação o passo é registrado como não executado; no tenant, só após a chamada ter sucesso.
+function Invoke-Step {
+    param([string]$Description, [scriptblock]$Operation)
+    if (-not $ExecuteAgainstLiveTenant) {
+        Write-AuditLog "NAO EXECUTADO: $Description"
+        return
+    }
+    try {
+        & $Operation
+    } catch {
+        Write-AuditLog "FALHA: $Description | $($_.Exception.Message)"
+        throw
+    }
+    Write-AuditLog "EXECUTADO: $Description"
+}
+
 if (-not $ExecuteAgainstLiveTenant) {
     Write-Host "=== MODO SIMULAÇÃO (DRY-RUN) ATIVO ===" -ForegroundColor Yellow
+} else {
+    # Requer o módulo Microsoft.Graph
+    Connect-MgGraph -Scopes "User.ReadWrite.All", "GroupMember.ReadWrite.All", "Group.Read.All" | Out-Null
 }
 
 if ($Action -eq "Onboard") {
     Write-AuditLog "INÍCIO ONBOARDING Entra ID para '$UserPrincipalName' ($DisplayName) | Grupo: $DepartmentGroup"
 
-    if ($ExecuteAgainstLiveTenant) {
-        # Requer módulo Microsoft.Graph instalado e permissão User.ReadWrite.All / GroupMember.ReadWrite.All
-        Connect-MgGraph -Scopes "User.ReadWrite.All", "Group.ReadWrite.All", "Directory.ReadWrite.All" | Out-Null
-        # Exemplo real de criação com troca obrigatória de senha no primeiro login:
-        # New-MgUser -DisplayName $DisplayName -UserPrincipalName $UserPrincipalName -AccountEnabled:$true ...
+    Invoke-Step "Criar conta com troca de senha obrigatória no primeiro login" {
+        $TempPassword = "Tmp!" + [guid]::NewGuid().ToString("N").Substring(0, 16)
+        $script:NewUser = New-MgUser -DisplayName $DisplayName -UserPrincipalName $UserPrincipalName `
+            -MailNickname $UserPrincipalName.Split("@")[0] -AccountEnabled `
+            -PasswordProfile @{ Password = $TempPassword; ForceChangePasswordNextSignIn = $true }
+        # A senha aparece uma única vez no console e nunca vai para o log
+        Write-Host "Senha temporária (enviar por canal seguro): $TempPassword" -ForegroundColor Cyan
     }
 
-    Write-AuditLog "PASSO 1: Conta criada com ForceChangePasswordNextSignIn = True."
-    Write-AuditLog "PASSO 2: Usuário vinculado ao grupo de segurança '$DepartmentGroup' (licenciamento M365 por grupo + Política de Acesso Condicional exigindo MFA)."
-    Write-AuditLog "CONCLUÍDO: Onboarding registrado para evidência de auditoria."
+    Invoke-Step "Adicionar ao grupo '$DepartmentGroup' (licença M365 por grupo e Acesso Condicional com MFA configurados no tenant)" {
+        $Group = @(Get-MgGroup -Filter "displayName eq '$($DepartmentGroup.Replace("'", "''"))'")
+        if ($Group.Count -ne 1) { throw "Esperado 1 grupo '$DepartmentGroup', encontrado(s) $($Group.Count)." }
+        New-MgGroupMember -GroupId $Group[0].Id -DirectoryObjectId $script:NewUser.Id
+    }
+
+    Write-AuditLog "FIM DO ONBOARDING."
 }
 elseif ($Action -eq "Offboard") {
     Write-AuditLog "INÍCIO OFFBOARDING (DESLIGAMENTO) Entra ID para '$UserPrincipalName'"
 
-    if ($ExecuteAgainstLiveTenant) {
-        Connect-MgGraph -Scopes "User.ReadWrite.All", "Directory.ReadWrite.All" | Out-Null
+    Invoke-Step "Bloquear login (AccountEnabled = False)" {
         Update-MgUser -UserId $UserPrincipalName -AccountEnabled:$false
+    }
+    Invoke-Step "Revogar sessões e tokens (Revoke-MgUserSignInSession)" {
         Revoke-MgUserSignInSession -UserId $UserPrincipalName | Out-Null
     }
 
-    Write-AuditLog "PASSO 1: AccountEnabled alterado para FALSE (bloqueio imediato de login)."
-    Write-AuditLog "PASSO 2: Revoke-MgUserSignInSession executado (tokens OAuth/sessões M365 encerrados imediatamente)."
-    Write-AuditLog "PASSO 3: Remover grupos de acesso e converter caixa Exchange para Shared Mailbox (se solicitado pelo gestor) antes de liberar a licença M365."
-    Write-AuditLog "CONCLUÍDO: Offboarding registrado. Lembrete: verificar revogação paralela no OpenVPN (OPNsense)!"
+    Write-AuditLog "PENDENTE (manual): remover grupos, converter a caixa em Shared Mailbox se o gestor pedir e liberar a licença M365."
+    Write-AuditLog "PENDENTE (manual): revogar o certificado OpenVPN no OPNsense."
+    Write-AuditLog "FIM DO OFFBOARDING."
 }

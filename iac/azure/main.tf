@@ -63,7 +63,7 @@ resource "azurerm_subnet" "data_private" {
   address_prefixes     = ["10.20.20.0/24"]
 }
 
-# 3. Network Security Group (Hardening: SSH restrito apenas à VPN/On-Premises, nunca 0.0.0.0/0)
+# 3. Network Security Groups (SSH apenas para os admins de Infra na VPN; parceiros ficam de fora)
 resource "azurerm_network_security_group" "app_nsg" {
   name                = "nsg-${var.project_name}-app"
   location            = azurerm_resource_group.main.location
@@ -78,7 +78,7 @@ resource "azurerm_network_security_group" "app_nsg" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "22"
-    source_address_prefix      = var.onprem_cidr
+    source_address_prefixes    = var.admin_ssh_cidrs
     destination_address_prefix = "*"
   }
 
@@ -90,7 +90,7 @@ resource "azurerm_network_security_group" "app_nsg" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "443"
-    source_address_prefix      = var.onprem_cidr
+    source_address_prefixes    = var.internal_https_cidrs
     destination_address_prefix = "*"
   }
 
@@ -110,6 +110,42 @@ resource "azurerm_network_security_group" "app_nsg" {
 resource "azurerm_subnet_network_security_group_association" "app_nsg_assoc" {
   subnet_id                 = azurerm_subnet.app_linux.id
   network_security_group_id = azurerm_network_security_group.app_nsg.id
+}
+
+resource "azurerm_network_security_group" "data_nsg" {
+  name                = "nsg-${var.project_name}-data"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  tags                = local.common_tags
+
+  security_rule {
+    name                       = "Allow-PostgreSQL-From-App-Subnet"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "5432"
+    source_address_prefix      = azurerm_subnet.app_linux.address_prefixes[0]
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "Deny-All-Inbound-Explicit"
+    priority                   = 4096
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "data_nsg_assoc" {
+  subnet_id                 = azurerm_subnet.data_private.id
+  network_security_group_id = azurerm_network_security_group.data_nsg.id
 }
 
 # 4. VM Linux Ubuntu LTS (Econômica Standard_B1s, sem IP público, autenticação apenas por chave SSH)
@@ -182,7 +218,17 @@ resource "azurerm_storage_container" "pg_backups" {
   container_access_type = "private"
 }
 
-# Política de Ciclo de Vida: Move para Cool em 7 dias e expira em 30 dias (Otimização de Custos)
+# Permite o upload com "az storage blob upload --auth-mode login".
+# Criar esta atribuição exige papel Owner ou User Access Administrator.
+data "azurerm_client_config" "current" {}
+
+resource "azurerm_role_assignment" "backup_uploader" {
+  scope                = azurerm_storage_account.backups.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = coalesce(var.backup_uploader_object_id, data.azurerm_client_config.current.object_id)
+}
+
+# Ciclo de vida: Cool após 7 dias e exclusão após 37, respeitando os 30 dias mínimos da camada Cool
 resource "azurerm_storage_management_policy" "backup_lifecycle" {
   storage_account_id = azurerm_storage_account.backups.id
 
@@ -196,7 +242,7 @@ resource "azurerm_storage_management_policy" "backup_lifecycle" {
     actions {
       base_blob {
         tier_to_cool_after_days_since_modification_greater_than = 7
-        delete_after_days_since_modification_greater_than       = 30
+        delete_after_days_since_modification_greater_than       = 37
       }
     }
   }
