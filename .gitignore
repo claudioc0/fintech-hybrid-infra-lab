@@ -1,0 +1,32 @@
+# Variáveis de ambiente e segredos (NUNCA versionar credenciais reais)
+.env
+*.env.local
+
+# Certificados, chaves privadas e perfis VPN
+*.pem
+*.key
+*.crt
+*.ovpn
+*.pfx
+
+# Estado do Terraform e arquivos locais
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+
+# Backups gerados localmente e relatórios de auditoria
+backups/
+reports/
+*.sql.gz
+*.dump
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Guia pessoal de preparação para entrevista (mantido apenas localmente)
+GUIA_ENTREVISTA_LOCAL.md
+
