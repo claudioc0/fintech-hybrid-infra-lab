@@ -1,0 +1,2 @@
+# Scripts Bash precisam de LF, mesmo em clones no Windows com core.autocrlf=true
+*.sh text eol=lf
