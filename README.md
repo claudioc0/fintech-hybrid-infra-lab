@@ -1,4 +1,4 @@
-# 🏦 FinTech Hybrid Infra & Security Lab
+# FinTech Hybrid Infra & Security Lab
 
 > **Projeto prático de Infraestrutura Híbrida, Cloud (Azure), Segurança de Rede (OPNsense/OpenVPN), Containers (Docker/PostgreSQL), Observabilidade e Automação Operacional.**
 
