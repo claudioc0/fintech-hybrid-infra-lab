@@ -6,7 +6,7 @@ Este repositório simula a operação, o hardening e a documentação de um ambi
 
 ---
 
-## ✅ O que está implementado, simulado e planejado
+## O que está implementado, simulado e planejado
 
 | Situação | Itens |
 | :--- | :--- |
