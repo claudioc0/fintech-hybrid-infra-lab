@@ -10,7 +10,7 @@ Este repositório simula a operação, o hardening e a documentação de um ambi
 
 | Situação | Itens |
 | :--- | :--- |
-| **Implementado** (executável) | Stack Docker com PostgreSQL, exporters, Prometheus, Alertmanager (webhook local) e dashboard no Grafana; backup com hash e teste de restore; auditorias Linux e Windows; Terraform validado com `terraform validate` |
+| **Implementado** (executável) | Stack Docker com PostgreSQL, exporters, Prometheus, Alertmanager (webhook local) e dashboard no Grafana; [incidente simulado e evidências](docs/evidencias/README.md); backup com hash e teste de restore; auditorias Linux e Windows; Terraform validado com `terraform validate` |
 | **Simulado** | Ciclo de vida no Entra ID (dry-run por padrão, modo real não testado em tenant); registro de acessos VPN (as ações no OPNsense são manuais); matriz de firewall e template OpenVPN |
 | **Planejado** | OPNsense em VM; VPN site-to-site com Gateway no Azure; regras de NAT; notificação em canal real (Teams ou e-mail); agendamento do backup |
 
@@ -103,7 +103,8 @@ fintech-hybrid-infra-lab/
     ├── 02-runbook-opnsense-e-vpn.md
     ├── 03-runbook-backup-e-restore-postgres.md
     ├── 04-playbook-incidentes-n1-n2.md
-    └── 05-compliance-lgpd-cis-evidencias.md
+    ├── 05-compliance-lgpd-cis-evidencias.md
+    └── evidencias/                # Incidente simulado, restore e testes de alerta
 ```
 
 ---
@@ -181,4 +182,5 @@ Toda mudança em produção deve estar associada a um chamado (Jira) e seguir os
 - 🛡️ [Runbook: Administração OPNsense e Acessos OpenVPN](docs/02-runbook-opnsense-e-vpn.md)
 - 💾 [Runbook: Operação, Backup e Restore do PostgreSQL](docs/03-runbook-backup-e-restore-postgres.md)
 - 🚨 [Playbook: Atendimento de Alertas e Incidentes N1/N2](docs/04-playbook-incidentes-n1-n2.md)
+- 🧾 [Evidências de execução](docs/evidencias/README.md)
 - 📋 [Matriz de Controles: LGPD, CIS Controls e Auditoria](docs/05-compliance-lgpd-cis-evidencias.md)
