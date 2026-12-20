@@ -10,9 +10,9 @@ Este repositório simula a operação, o hardening e a documentação de um ambi
 
 | Situação | Itens |
 | :--- | :--- |
-| **Implementado** (executável) | Stack Docker com PostgreSQL, exporter, Prometheus com regras de alerta e Grafana com datasource; backup com hash e teste de restore; auditorias Linux e Windows; Terraform validado com `terraform validate` |
+| **Implementado** (executável) | Stack Docker com PostgreSQL, exporters, Prometheus, Alertmanager (webhook local) e dashboard no Grafana; backup com hash e teste de restore; auditorias Linux e Windows; Terraform validado com `terraform validate` |
 | **Simulado** | Ciclo de vida no Entra ID (dry-run por padrão, modo real não testado em tenant); registro de acessos VPN (as ações no OPNsense são manuais); matriz de firewall e template OpenVPN |
-| **Planejado** | OPNsense em VM; VPN site-to-site com Gateway no Azure; regras de NAT; Alertmanager; `node_exporter` e dashboards; agendamento do backup |
+| **Planejado** | OPNsense em VM; VPN site-to-site com Gateway no Azure; regras de NAT; notificação em canal real (Teams ou e-mail); agendamento do backup |
 
 O Terraform ainda não foi aplicado em uma assinatura Azure por este repositório.
 
@@ -72,12 +72,13 @@ flowchart LR
 
 ```text
 fintech-hybrid-infra-lab/
-├── docker-stack/                  # Stack local funcional: PostgreSQL + Exporter + Prometheus + Grafana
+├── docker-stack/                  # Stack local funcional: PostgreSQL + Exporters + Prometheus + Alertmanager + Grafana
 │   ├── docker-compose.yml
 │   ├── .env.example
 │   ├── init-db/                   # Script SQL inicial para simular base transacional
-│   ├── prometheus/                # Configuração de targets e regras de alerta
-│   └── grafana/                   # Provisionamento automático de Datasource
+│   ├── prometheus/                # Targets, regras de alerta e testes das regras
+│   ├── alertmanager/              # Roteamento e receptor local de notificações
+│   └── grafana/                   # Datasource e dashboard provisionados
 ├── iac/
 │   └── azure/                     # Infraestrutura como Código (Terraform) para Azure
 │       ├── main.tf                # RG, VNet, Sub-redes, NSGs, VM Linux, Storage e Budget
@@ -127,7 +128,16 @@ docker compose ps
 Serviços disponíveis localmente:
 - **PostgreSQL:** `localhost:5433` *(mapeado em 5433 no host para não conflitar com instâncias locais na 5432)*
 - **Prometheus (Métricas e Alertas):** http://localhost:9090
-- **Grafana (datasource do Prometheus já configurado):** http://localhost:3000 *(login inicial definido no `.env`)*
+- **Grafana:** http://localhost:3000, dashboard *Lab > Banco e Host* *(login inicial definido no `.env`)*
+- **Alertmanager:** http://localhost:9093 (notificações em `docker logs fintech-alert-sink`)
+
+No Docker Desktop, o `node_exporter` mede a máquina virtual do Docker, e não o Windows.
+
+Para testar as regras de alerta:
+
+```bash
+docker exec -w /etc/prometheus fintech-prometheus promtool test rules alert_rules.test.yml
+```
 
 ### 2. Executar Backup e Teste de Restore (DR Drill)
 

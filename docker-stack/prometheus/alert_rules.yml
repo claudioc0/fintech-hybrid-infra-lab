@@ -30,3 +30,18 @@ groups:
         annotations:
           summary: "Alvo de monitoramento offline ({{ $labels.job }})"
           description: "O serviço {{ $labels.job }} parou de responder ao scrape do Prometheus."
+
+  - name: host_capacity_alerts
+    rules:
+      - alert: DiscoAcima85
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"}
+                     / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"}) > 85
+          unless node_filesystem_readonly == 1
+        for: 5m
+        labels:
+          severity: warning
+          team: infra-n1
+        annotations:
+          summary: "Disco acima de 85% em {{ $labels.mountpoint }}"
+          description: "Uso atual: {{ $value | humanize }}%. Acionar Playbook INC-SYS-03."

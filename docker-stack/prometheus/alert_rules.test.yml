@@ -1,0 +1,58 @@
+# Testa as regras com séries simuladas, sem precisar encher um disco real.
+# docker exec -w /etc/prometheus fintech-prometheus promtool test rules alert_rules.test.yml
+rule_files:
+  - alert_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: disco em 90% dispara e disco em 50% não
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_size_bytes{mountpoint="/var",fstype="ext4"}'
+        values: '100x10'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/var",fstype="ext4"}'
+        values: '10x10'
+      - series: 'node_filesystem_size_bytes{mountpoint="/home",fstype="ext4"}'
+        values: '100x10'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/home",fstype="ext4"}'
+        values: '50x10'
+      # Montagem somente leitura 100% cheia (comum no WSL e em ISOs): não deve alertar
+      - series: 'node_filesystem_size_bytes{mountpoint="/iso",fstype="ext4"}'
+        values: '100x10'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/iso",fstype="ext4"}'
+        values: '0x10'
+      - series: 'node_filesystem_readonly{mountpoint="/iso",fstype="ext4"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: DiscoAcima85
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: infra-n1
+              mountpoint: /var
+              fstype: ext4
+            exp_annotations:
+              summary: "Disco acima de 85% em /var"
+              description: "Uso atual: 90%. Acionar Playbook INC-SYS-03."
+
+  - name: PostgreSQL fora dispara só depois de 1 minuto
+    interval: 30s
+    input_series:
+      - series: 'pg_up{instance="postgres-exporter:9187"}'
+        values: '0x8'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: PostgreSQLDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: PostgreSQLDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: infra-n1
+              instance: postgres-exporter:9187
+            exp_annotations:
+              summary: "Banco PostgreSQL indisponível (postgres-exporter:9187)"
+              description: "O exporter não consegue conectar ao PostgreSQL há mais de 1 minuto. Acionar Playbook INC-DB-01."

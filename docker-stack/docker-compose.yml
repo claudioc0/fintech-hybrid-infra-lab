@@ -46,7 +46,42 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - ./prometheus/alert_rules.test.yml:/etc/prometheus/alert_rules.test.yml:ro
       - prom_data:/prometheus
+    networks:
+      - monitoring_net
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: fintech-node-exporter
+    restart: unless-stopped
+    command:
+      - "--path.rootfs=/host"
+    pid: host
+    volumes:
+      - /:/host:ro
+    networks:
+      - monitoring_net
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: fintech-alertmanager
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    networks:
+      - monitoring_net
+
+  # Receptor de notificações do lab: imprime cada alerta no log (docker logs fintech-alert-sink)
+  alert-sink:
+    image: python:3.12-alpine
+    container_name: fintech-alert-sink
+    restart: unless-stopped
+    command: ["python", "-u", "/app/alert_sink.py"]
+    volumes:
+      - ./alertmanager/alert_sink.py:/app/alert_sink.py:ro
     networks:
       - monitoring_net
 

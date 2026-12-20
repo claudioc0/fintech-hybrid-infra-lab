@@ -39,6 +39,8 @@ Escalar imediatamente se os logs indicarem **corrupção de bloco/WAL (`PANIC: c
 
 ## Cenário 3: Disco de Servidor Linux ou Windows Acima de 85% (`INC-SYS-03`)
 
+No lab, o alerta `DiscoAcima85` do Prometheus cobre o host Linux. Servidores Windows ainda não são coletados.
+
 1. **Linux:** Identificar diretórios ofensores sem apagar arquivos de banco manualmente:
    ```bash
    du -xh /var | sort -rh | head -n 15
