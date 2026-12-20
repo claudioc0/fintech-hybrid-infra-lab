@@ -1,0 +1,11 @@
+ID_Regra,Interface,Acao,Protocolo,Origem_Alias,Porta_Origem,Destino_Alias,Porta_Destino,Log,Descricao_e_Justificativa
+FW-01,WAN,PASS,UDP,ANY,*,WAN_ADDRESS,1194,SIM,"Entrada de túneis OpenVPN Client-to-Site (Colaboradores e Parceiros)"
+FW-02,WAN,PASS,UDP/ESP,ALIAS_AZURE_VGW_IP,*,WAN_ADDRESS,500/4500,SIM,"Túnel IPsec Site-to-Site exclusivo com Virtual Network Gateway do Azure"
+FW-03,WAN,BLOCK,ANY,ANY,*,ANY,*,SIM,"Bloqueio explícito default deny na WAN com log para auditoria"
+FW-04,OPENVPN,PASS,TCP,ALIAS_VPN_INFRA_ADMINS,*,ALIAS_SERVERS_ALL,22/3389,SIM,"Acesso administrativo SSH/RDP restrito à equipe de Infra e Segurança"
+FW-05,OPENVPN,PASS,TCP,ALIAS_VPN_COLABORADORES,*,ALIAS_INTERNAL_APPS,443,NAO,"Acesso HTTPS aos sistemas internos para colaboradores autenticados"
+FW-06,OPENVPN,PASS,TCP,ALIAS_VPN_PARCEIROS,*,ALIAS_PARTNER_API_DMZ,443,SIM,"Acesso segregado de parceiros apenas ao gateway homologado na DMZ"
+FW-07,OPENVPN,BLOCK,ANY,ANY,*,ANY,*,SIM,"Impede movimentação lateral a partir da VPN para VLANs não autorizadas"
+FW-08,VLAN20_SERVERS,PASS,TCP,ALIAS_APP_SERVERS,*,ALIAS_POSTGRES_DB,5432,NAO,"Permite apenas servidores de aplicação consultarem o PostgreSQL na VLAN 30"
+FW-09,VLAN30_DATA,PASS,TCP,ALIAS_POSTGRES_DB,*,ALIAS_AZURE_BLOB_HTTPS,443,SIM,"Saída HTTPS restrita do host de banco para envio de backup off-site ao Azure Blob"
+FW-10,VLAN30_DATA,BLOCK,ANY,VLAN30_NET,*,ANY,*,SIM,"Isolamento da VLAN de Dados: bloqueia navegação direta para internet"
