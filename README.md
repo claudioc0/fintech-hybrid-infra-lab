@@ -158,4 +158,4 @@ Toda mudança em produção deve estar associada a um chamado (Jira) e seguir os
 -  [Runbook: Administração OPNsense e Acessos OpenVPN](docs/02-runbook-opnsense-e-vpn.md)
 -  [Runbook: Operação, Backup e Restore do PostgreSQL](docs/03-runbook-backup-e-restore-postgres.md)
 -  [Playbook: Atendimento de Alertas e Incidentes N1/N2](docs/04-playbook-incidentes-n1-n2.md)
-- 📋 [Matriz de Controles: LGPD, CIS Controls e Auditoria](docs/05-compliance-lgpd-cis-evidencias.md)
+-  [Matriz de Controles: LGPD, CIS Controls e Auditoria](docs/05-compliance-lgpd-cis-evidencias.md)
